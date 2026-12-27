@@ -59,13 +59,19 @@ local function gr()
 end
 
 local function hasTool(player, keywords)
-    local bp = player:FindFirstChild("Backpack")
-    if not bp then return false end
-    for _, tool in ipairs(bp:GetChildren()) do
-        if tool:IsA("Tool") then
-            local n = string.lower(tool.Name)
-            for _, kw in ipairs(keywords) do
-                if string.find(n, string.lower(kw), 1, true) then return true end
+    local containers = {
+        player:FindFirstChild("Backpack"),
+        player.Character,
+    }
+    for _, cont in ipairs(containers) do
+        if cont then
+            for _, tool in ipairs(cont:GetChildren()) do
+                if tool:IsA("Tool") then
+                    local n = string.lower(tool.Name)
+                    for _, kw in ipairs(keywords) do
+                        if string.find(n, string.lower(kw), 1, true) then return true end
+                    end
+                end
             end
         end
     end
@@ -194,14 +200,14 @@ FarmTab:CreateToggle("Авто фарм", false, function(v)
     end
 end)
 
-local gunToggle = FarmTab:CreateToggle("ESP шериф", false, function(v)
+local gunToggle = FarmTab:CreateToggle("ESP шерифа", false, function(v)
     if not v then
         for p in pairs(gunESP) do clearESP(p) end
         gunESP = {}
     end
 end)
 
-local knifeToggle = FarmTab:CreateToggle("ESP мардер", false, function(v)
+local knifeToggle = FarmTab:CreateToggle("ESP мардера", false, function(v)
     if not v then
         for p in pairs(knifeESP) do clearESP(p) end
         knifeESP = {}
@@ -517,10 +523,10 @@ FarmTab:CreateButton("Перескан Coin_Server", function()
     local n, rej = scanCoins()
     local msg = "валидных: " .. n
     if V.DEBUG_REJECTS and rej > 0 then msg = msg .. " (фейков: " .. rej .. ")" end
-    nf("авто фарм монет", "перескан - " .. msg, n > 0 and "success" or "error")
+    nf("авто фарм монет", "перескан — " .. msg, n > 0 and "success" or "error")
 end)
 
-FarmTab:CreateInput("Скорость рекомендую 25-30", function(t)
+FarmTab:CreateInput("Скорость фарма 25-30", function(t)
     local n = tonumber(t)
     if n and n > 0 then
         coinSpeed = n
@@ -754,22 +760,24 @@ local hookOn = false
 local oldNC
 local aimHead = nil
 
-local function getAimHead(fov)
+local function getAimHead(fov, onlyMurder)
     local cam = workspace.CurrentCamera
     if not cam then return nil end
     local mouse = UIS:GetMouseLocation()
     local best, bestd
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= speaker then
-            local c = plr.Character
-            local h = c and c:FindFirstChildOfClass("Humanoid")
-            local head = c and c:FindFirstChild("Head")
-            if h and head and h.Health > 0 then
-                local sp, vis = cam:WorldToViewportPoint(head.Position)
-                if vis and sp.Z > 0 then
-                    local d = (Vector2.new(sp.X, sp.Y) - mouse).Magnitude
-                    if d <= fov and (not bestd or d < bestd) then
-                        best, bestd = head.Position, d
+            if (not onlyMurder) or hasTool(plr, MURDER_KEYS) then
+                local c = plr.Character
+                local h = c and c:FindFirstChildOfClass("Humanoid")
+                local head = c and c:FindFirstChild("Head")
+                if h and head and h.Health > 0 then
+                    local sp, vis = cam:WorldToViewportPoint(head.Position)
+                    if vis and sp.Z > 0 then
+                        local d = (Vector2.new(sp.X, sp.Y) - mouse).Magnitude
+                        if d <= fov and (not bestd or d < bestd) then
+                            best, bestd = head.Position, d
+                        end
                     end
                 end
             end
@@ -785,8 +793,10 @@ local function ensureHook()
         return
     end
     bind("aimCache", RunService.Heartbeat, function()
-        if aimMurderOn or aimSheriffOn then
-            aimHead = getAimHead(aimMurderOn and fovMurder or fovSheriff)
+        if aimMurderOn then
+            aimHead = getAimHead(fovMurder, false)
+        elseif aimSheriffOn then
+            aimHead = getAimHead(fovSheriff, true)
         else
             aimHead = nil
         end
