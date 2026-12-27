@@ -422,7 +422,7 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
             end
         end)
 
-        bind("coinFarm", Stepped, function(_, dt)
+        bind("coinFarm", RunService.Heartbeat, function(dt)
             local char = gc()
             local hrp = gr()
             if not char or not hrp then return end
