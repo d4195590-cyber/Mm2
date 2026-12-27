@@ -295,8 +295,6 @@ local coinFlying = false
 local coinInZone = false
 local coinSet = {}
 local coinNextScan = 0
-local coinLastReplicate = 0
-local coinUnanchorFrame = false
 
 local function coinPos(inst)
     if not inst then return nil end
@@ -392,17 +390,6 @@ local function pickNearestCoin()
     return best
 end
 
-local function setCoinAnchor(on)
-    local hrp = gr()
-    if hrp then
-        hrp.Anchored = on
-        if on then
-            hrp.AssemblyLinearVelocity = Vector3.zero
-            hrp.AssemblyAngularVelocity = Vector3.zero
-        end
-    end
-end
-
 FarmTab:CreateToggle("Авто фарм монет", false, function(v)
     coinFarmOn = v
     if v then
@@ -410,8 +397,6 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
         coinFlying = false
         coinInZone = false
         coinNextScan = 0
-        coinLastReplicate = 0
-        coinUnanchorFrame = false
         local n, rej = scanCoins()
         local msg = "валидных: " .. n
         if V.DEBUG_REJECTS and rej > 0 then msg = msg .. " (фейков: " .. rej .. ")" end
@@ -420,10 +405,8 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
         bind("coinRespawn", speaker.CharacterAdded, function()
             task.wait(0.3)
             if coinFarmOn then
-                setCoinAnchor(false)
                 coinTarget = nil
                 coinFlying = false
-                coinUnanchorFrame = false
             end
         end)
 
@@ -432,9 +415,8 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
             local hrp = gr()
             if not char or not hrp then return end
 
-            if coinUnanchorFrame then
-                hrp.Anchored = true
-                coinUnanchorFrame = false
+            if hrp.Anchored then
+                hrp.Anchored = false
             end
 
             local distSafe = (hrp.Position - COIN_SAFE_POS).Magnitude
@@ -447,7 +429,6 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
             if newInZone ~= coinInZone then
                 coinInZone = newInZone
                 if newInZone then
-                    setCoinAnchor(false)
                     coinFlying = false
                     coinTarget = nil
                     nf("авто фарм монет", "в зоне: пауза", "warn")
@@ -457,7 +438,6 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
             end
 
             if coinInZone then
-                if hrp.Anchored then setCoinAnchor(false) end
                 coinFlying = false
                 return
             end
@@ -481,7 +461,6 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
                 coinTarget = pickNearestCoin()
                 coinFlying = false
                 if not coinTarget then
-                    if hrp.Anchored then setCoinAnchor(false) end
                     return
                 end
             end
@@ -490,7 +469,6 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
             if not pos then
                 coinTarget = nil
                 coinFlying = false
-                if hrp.Anchored then setCoinAnchor(false) end
                 return
             end
 
@@ -498,16 +476,10 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
             local dist = dir.Magnitude
 
             if dist <= COIN_PICKUP_R then
-                if hrp.Anchored then setCoinAnchor(false) end
                 coinFlying = false
                 return
             end
 
-            if not hrp.Anchored then
-                hrp.Anchored = true
-                hrp.AssemblyLinearVelocity = Vector3.zero
-                hrp.AssemblyAngularVelocity = Vector3.zero
-            end
             coinFlying = true
 
             local step = math.min(coinSpeed * dt, dist - COIN_PICKUP_R * 0.5)
@@ -516,12 +488,6 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
             end
             hrp.AssemblyLinearVelocity = Vector3.zero
             hrp.AssemblyAngularVelocity = Vector3.zero
-
-            if os.clock() - coinLastReplicate > 0.1 then
-                coinLastReplicate = os.clock()
-                hrp.Anchored = false
-                coinUnanchorFrame = true
-            end
         end)
 
         nf("авто фарм монет", "включён", "success")
@@ -531,9 +497,7 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
         coinTarget = nil
         coinFlying = false
         coinInZone = false
-        coinUnanchorFrame = false
         for k in pairs(coinSet) do coinSet[k] = nil end
-        setCoinAnchor(false)
         nf("авто фарм монет", "выключен", "warn")
     end
 end)
@@ -973,4 +937,4 @@ env.NyxenFightHub.Unload = function()
     aimHead = nil
 end
 
-Window:Notify("Nyxen Hub", "MM2 скрипт загружен v1.1112", "success", 4)
+Window:Notify("Nyxen Hub", "MM2 скрипт загружен v1.1122", "success", 4)
