@@ -23,7 +23,7 @@ local SPIN_AXIS_SWITCH = 8
 local AIM_RANGE = 1000
 local COIN_SAFE_POS = Vector3.new(-362.4, 23.9, 419.0)
 local COIN_SAFE_R = 80
-local COIN_PICKUP_R = 1.5
+local COIN_PICKUP_R = 1
 local COIN_ZONE_LV_DELAY = 3
 
 local SPIN_AXES = {
@@ -453,7 +453,7 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
             end
 
             if os.clock() >= coinNextScan then
-                coinNextScan = os.clock() + 2
+                coinNextScan = os.clock() + 0.7
                 if not coinTarget or not coinTarget.Parent then
                     scanCoins()
                 end
@@ -946,4 +946,4 @@ env.NyxenFightHub.Unload = function()
     aimHead = nil
 end
 
-Window:Notify("Nyxen Hub", "MM2 скрипт загружен v1.1", "success", 4)
+Window:Notify("Nyxen Hub", "MM2 скрипт загружен v1.11", "success", 4)
