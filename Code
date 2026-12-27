@@ -947,6 +947,107 @@ PlayerTab:CreateToggle("Спидхак", false, function(v)
     end
 end)
 
+local jumpPowerValue = 50
+local jumpPowerOriginal = 50
+
+PlayerTab:CreateInput("Сила прыжка (JumpPower)...", function(t)
+    local n = tonumber(t)
+    if n and n > 0 then
+        jumpPowerValue = n
+        nf("джампхак", "задано: " .. n, "info")
+    else
+        nf("джампхак", "введи число больше 0", "error")
+    end
+end)
+
+PlayerTab:CreateToggle("Джампхак", false, function(v)
+    if v then
+        local h = gh()
+        if h then jumpPowerOriginal = h.JumpPower end
+        bind("jumpHack", RunService.Heartbeat, function()
+            local hum = gh()
+            if hum then
+                hum.UseJumpPower = true
+                hum.JumpPower = jumpPowerValue
+            end
+        end)
+        nf("джампхак", "включён: " .. jumpPowerValue, "success")
+    else
+        unbind("jumpHack")
+        local h = gh()
+        if h then h.JumpPower = jumpPowerOriginal end
+        nf("джампхак", "выключен", "warn")
+    end
+end)
+
+local infJumpOn = false
+
+PlayerTab:CreateToggle("Бесконечный прыжок", false, function(v)
+    infJumpOn = v
+    if v then
+        bind("infJump", UIS.JumpRequest, function()
+            if not infJumpOn then return end
+            local hum = gh()
+            if hum then
+                hum:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end)
+        nf("инф прыжок", "включён", "success")
+    else
+        unbind("infJump")
+        nf("инф прыжок", "выключен", "warn")
+    end
+end)
+
+local noclipOn = false
+
+PlayerTab:CreateToggle("Noclip", false, function(v)
+    noclipOn = v
+    if v then
+        bind("noclip", RunService.Stepped, function()
+            if not noclipOn then return end
+            local char = gc()
+            if char then
+                for _, p in ipairs(char:GetDescendants()) do
+                    if p:IsA("BasePart") and p.CanCollide then
+                        p.CanCollide = false
+                    end
+                end
+            end
+        end)
+        nf("noclip", "включён", "success")
+    else
+        unbind("noclip")
+        local char = gc()
+        if char then
+            for _, p in ipairs(char:GetDescendants()) do
+                if p:IsA("BasePart") then
+                    p.CanCollide = true
+                end
+            end
+        end
+        nf("noclip", "выключен", "warn")
+    end
+end)
+
+local antiAfkOn = false
+
+PlayerTab:CreateToggle("Anti AFK", false, function(v)
+    antiAfkOn = v
+    if v then
+        local VirtualUser = game:GetService("VirtualUser")
+        bind("antiAfkIdled", speaker.Idled, function()
+            if not antiAfkOn then return end
+            pcall(function() VirtualUser:CaptureController() end)
+            pcall(function() VirtualUser:ClickButton2(Vector2.new()) end)
+        end)
+        nf("anti afk", "включён (VirtualUser + Idled)", "success")
+    else
+        unbind("antiAfkIdled")
+        nf("anti afk", "выключен", "warn")
+    end
+end)
+
 env.NyxenFightHub.Unload = function()
     for k in pairs(conns) do unbind(k) end
     for _, f in ipairs(flingStops) do pcall(f) end
@@ -968,4 +1069,4 @@ env.NyxenFightHub.Unload = function()
     aimHead = nil
 end
 
-Window:Notify("Nyxen Hub", "MM2 скрипт загружен v1.1122", "success", 4)
+Window:Notify("Nyxen Hub", "MM2 скрипт загружен v1.2", "success", 4)
