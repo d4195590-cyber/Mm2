@@ -422,7 +422,7 @@ FarmTab:CreateToggle("Авто фарм монет", false, function(v)
             end
         end)
 
-        bind("coinFarm", RenderStepped, function(_, dt)
+        bind("coinFarm", Stepped, function(_, dt)
             local char = gc()
             local hrp = gr()
             if not char or not hrp then return end
