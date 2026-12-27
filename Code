@@ -946,4 +946,4 @@ env.NyxenFightHub.Unload = function()
     aimHead = nil
 end
 
-Window:Notify("Nyxen Hub", "MM2 скрипт загружен", "success", 4)
+Window:Notify("Nyxen Hub", "MM2 скрипт загружен v1.1", "success", 4)
