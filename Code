@@ -679,8 +679,20 @@ end)
 local flingStops = {}
 
 local function makeFling(keys, bkey, name)
-    local st = {on = false, cf = nil, tStart = nil, t0 = 0, angle = 0, axisI = 1, frames = 0, bv = nil}
+    local st = {on = false, cf = nil, tStart = nil, t0 = 0, angle = 0, axisI = 1, frames = 0, bv = nil, posIdx = 1}
     local tog
+
+    local OFFSETS = {
+        CFrame.new(0, 1.5, 0),
+        CFrame.new(0, -1.5, 0),
+        CFrame.new(2.25, 1.5, -2.25),
+        CFrame.new(-2.25, -1.5, 2.25),
+        CFrame.new(0, 1.5, 2),
+        CFrame.new(0, -1.5, -2),
+        CFrame.new(1.5, 0, 1.5),
+        CFrame.new(-1.5, 0, -1.5),
+    }
+
     local function stop(back)
         unbind(bkey)
         if st.bv then
@@ -698,10 +710,12 @@ local function makeFling(keys, bkey, name)
         st.cf = nil
         st.tStart = nil
     end
+
     flingStops[#flingStops + 1] = function()
         stop(true)
         st.on = false
     end
+
     local function apply(on)
         if on == st.on then return end
         st.on = on
@@ -724,19 +738,24 @@ local function makeFling(keys, bkey, name)
             nf(name, "цель не найдена", "error")
             return
         end
+
         st.cf = my.CFrame
         st.tStart = th.Position
         st.t0 = os.clock()
         st.angle = 0
         st.frames = 0
         st.axisI = 1
+        st.posIdx = 1
+
         local bv = Instance.new("BodyVelocity")
         bv.Name = "NyxenFlingBV"
         bv.Parent = my
         bv.Velocity = Vector3.new(9e8, 9e8, 9e8)
         bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
         st.bv = bv
-        nf(name, "в hrp цели, флингую", "info")
+
+        nf(name, "флингую (цикл позиций)", "info")
+
         bind(bkey, RunService.Heartbeat, function()
             local my2 = gr()
             local t2 = findRole(keys)
@@ -748,14 +767,33 @@ local function makeFling(keys, bkey, name)
                 nf(name, "цель исчезла — возврат", "warn")
                 return
             end
+
+            local tHum = t2.Character:FindFirstChildOfClass("Humanoid")
+            if tHum then
+                tHum.PlatformStand = false
+                if tHum.Sit then tHum.Sit = false end
+            end
+
             st.frames = st.frames + 1
             if st.frames % SPIN_AXIS_SWITCH == 0 then
                 st.axisI = st.axisI % #SPIN_AXES + 1
             end
             st.angle = (st.angle + SPIN_STEP) % (math.pi * 2)
             local axis = SPIN_AXES[st.axisI]
-            my2.CFrame = CFrame.new(th2.Position) * CFrame.Angles(st.angle, 0, 0) * CFrame.Angles(0, st.angle, 0)
+
+            local moveDir = tHum and tHum.MoveDirection or Vector3.zero
+            local velMag = th2.AssemblyLinearVelocity.Magnitude
+            local lead = moveDir * math.min(velMag / 1.25, 10)
+
+            local offset = OFFSETS[st.posIdx]
+            st.posIdx = st.posIdx % #OFFSETS + 1
+
+            my2.CFrame = CFrame.new(th2.Position + offset.Position + lead)
+                * CFrame.fromAxisAngle(axis, st.angle)
+                * CFrame.Angles(st.angle, 0, 0)
+
             my2.RotVelocity = Vector3.new(9e8, 9e8, 9e8)
+
             if os.clock() - st.t0 > LAUNCH_GRACE then
                 local tsp = th2.AssemblyLinearVelocity.Magnitude
                 local far = (th2.Position - st.tStart).Magnitude > LAUNCH_DIST
