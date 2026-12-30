@@ -830,13 +830,13 @@ local function getAimHead(fov, onlyMurder)
             if (not onlyMurder) or hasTool(plr, MURDER_KEYS) then
                 local c = plr.Character
                 local h = c and c:FindFirstChildOfClass("Humanoid")
-                local head = c and c:FindFirstChild("Head")
-                if h and head and h.Health > 0 then
-                    local sp, vis = cam:WorldToViewportPoint(head.Position)
+                local hrp = c and c:FindFirstChild("HumanoidRootPart")
+                if h and hrp and h.Health > 0 then
+                    local sp, vis = cam:WorldToViewportPoint(hrp.Position)
                     if vis and sp.Z > 0 then
                         local d = (Vector2.new(sp.X, sp.Y) - mouse).Magnitude
                         if d <= fov and (not bestd or d < bestd) then
-                            best, bestd = head.Position, d
+                            best, bestd = hrp.Position, d
                         end
                     end
                 end
